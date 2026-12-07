@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Race a pencil-drawn circuit, sketch your own kart, or turn a paper drawing into a track."><meta name="theme-color" content="#f4efdf"><link rel="icon" href="kart.svg">
+<title>Pencil Kart</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="brand"><span class="flag" aria-hidden="true"></span>Pencil Kart</div>
+<div class="course"><span class="eyebrow">ROBOT RACE</span><b id="courseName">Pine Hollow</b></div>
+<div class="buttons"><button id="customize">Sketchbook</button><button id="sound" aria-label="Game sound" aria-pressed="true" title="Toggle sound (M)">Sound on</button><button id="restart" title="Restart from the grid (R)">↺ &nbsp;Restart</button><button id="pause" title="Pause or resume (Space)">Ⅱ &nbsp;Pause</button></div></header>
+<main><canvas id="scene" aria-label="First-person kart race"></canvas><img id="paperGrain" src="paper-grain.png" alt="" hidden>
+<div class="driverTag"><canvas id="driverIcon" width="96" height="108" aria-hidden="true"></canvas><b id="racingName"></b></div>
+<button id="useItem" disabled title="Drive through a question box, then click here or press E to use the item">Item slot · ?</button>
+<div id="drivingPads" aria-label="Driving controls"><div><button data-key="ArrowLeft" aria-label="Steer left">Left</button><button data-key="ArrowRight" aria-label="Steer right">Right</button></div><div><button data-key="ArrowDown" aria-label="Brake or reverse">Brake</button><button data-key="ArrowUp">Gas</button></div></div>
+<div id="notice" hidden></div>
+<section id="results" hidden aria-labelledby="finishPlace"><div id="confetti" aria-hidden="true"></div><div class="scorecard">
+<span class="eyebrow">RACE RESULT</span><h2 id="finishPlace"></h2><div id="rating" role="img"></div>
+<dl><div><dt>Race time</dt><dd id="resultTime"></dd></div><div><dt>Best lap</dt><dd id="resultLap"></dd></div><div><dt>On track</dt><dd id="resultRoad"></dd></div></dl>
+<p id="ratingReason"></p><button id="again">Race again</button></div></section></main>
+<footer><div class="instrument speed"><span class="eyebrow">SPEED</span><strong id="speed">0</strong><small>km/h</small></div>
+<div class="instrument"><span class="eyebrow">PLACE</span><b id="place">4th / 4</b></div>
+<div class="instrument"><span class="eyebrow">LAP</span><b id="lap">1 / 3</b></div>
+<div class="instrument"><span class="eyebrow">LAP TIME</span><b id="time">00:00.00</b></div>
+<div class="instrument best"><span class="eyebrow">SESSION BEST</span><b id="best">—</b></div>
+<div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys</span><small>Accelerate · steer · brake / reverse</small></div></footer>
+<section id="book" hidden aria-label="Sketchbook">
+<div class="bookbar"><h1>Sketchbook</h1><nav aria-label="Drawing sheets"><button id="trackTab" aria-pressed="true">Track</button><button id="kartTab" aria-pressed="false">Kart</button><button id="driverTab" aria-pressed="false">Driver</button></nav><button id="leaveBook">Back to race</button></div>
+<div class="workbench">
+<div class="sheetwrap"><canvas id="sheet" aria-label="Drawing sheet"></canvas></div>
+<aside><h2 id="sheetTitle">Draw a circuit</h2><p id="directions"></p>
+<div id="artTools" hidden><div class="toolpair"><button id="outlineTool">Outline</button><button id="pencilTool">Pencil</button></div>
+<div id="palette" class="palette" aria-label="Pencil colors"></div></div>
+<div id="driverTools" hidden>
+<div id="roster" role="group" aria-label="Choose a driver"></div>
+<label for="driverName">Racing name</label><input id="driverName" maxlength="18" autocomplete="off" spellcheck="false">
+<p id="suitLabel">Suit and gloves</p><div id="suitColors" class="palette" role="group" aria-labelledby="suitLabel"></div>
+<p id="scarfLabel">Scarf and trim</p><div id="scarfColors" class="palette" role="group" aria-labelledby="scarfLabel"></div>
+</div>
+<div id="paperTools" class="editactions" hidden><button id="reverseTrace">Reverse direction</button><button id="retrace">Trace by hand</button><button id="useTrace">Use this trace</button><button id="cancelTrace">Cancel import</button></div>
+<input id="photoFile" type="file" accept="image/jpeg,image/png" hidden>
+<div id="drawingActions" class="editactions"><button id="importPaper">Import paper track…</button><button id="takePhoto">Use camera…</button><button id="correctSketch" hidden>Auto-correct</button><button id="undoSketch">Undo</button><button id="useStock">Use Pine Hollow</button></div></aside></div>
+<div class="bookfoot"><div id="validation" role="status"></div><button id="raceSketch">Race this setup</button></div>
+</section>
+<dialog id="cameraDialog" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Photograph your track</h2><video id="cameraVideo" muted autoplay playsinline></video><p id="cameraHint" role="status"></p><div><button id="cameraCancel">Cancel</button><button id="cameraTake" disabled>Take photo</button></div></dialog>
+<script src="course.js"></script><script src="sketch.js"></script><script src="import.js"></script><script src="race.js"></script><script src="robots.js"></script><script src="draw.js"></script><script src="driver.js"></script><script src="sound.js"></script><script src="play.js"></script><script src="browser.js"></script><script src="editor.js"></script></body></html>
