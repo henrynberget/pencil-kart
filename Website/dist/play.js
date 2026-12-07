@@ -44,7 +44,6 @@ function requestRaceFrame(){
     framePending=true;requestAnimationFrame(frame);
   }
 }
-document.getElementById('paperGrain').addEventListener('load',requestRaceFrame);
 function label(el,text){if(el.textContent!==text)el.textContent=text;}
 function setFlag(element,property,value){if(element[property]!==value)element[property]=value;}
 function key(code,down,repeat){

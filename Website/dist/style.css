@@ -69,6 +69,8 @@ button:disabled,#raceSketch:disabled{opacity:.45;cursor:default}
 @keyframes paper-fall{from{transform:translateY(0) rotate(10deg)}to{transform:translate(var(--drift),80vh) rotate(380deg)}}
 @media(prefers-reduced-motion:reduce){#confetti{display:none}}
 html{height:100%}body{height:100%;height:100dvh}
+/* The compositor lays the paper grain over the race canvas, so frames do not repaint it. */
+#paperGrain{position:absolute;top:0;right:0;bottom:0;left:0;background:url(paper-grain.png) 0 0/180px 180px;pointer-events:none}
 #drivingPads{display:none}
 #cameraDialog{width:min(560px,94vw);max-height:95vh;overflow:auto;background:#f6f1df;color:#393e34;border:2px solid #495542;padding:16px}
 #cameraDialog::backdrop{background:rgba(38,42,32,.54)}

@@ -8,6 +8,15 @@ function path(ctx,points,fill,stroke,width=1,close=true){
   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
 }
 const line=(ctx,points,color='#383c34',width=1)=>path(ctx,points,null,color,width,false);
+function polylines(ctx,lines,color,width){
+  if(!lines.length)return;
+  ctx.beginPath();
+  for(const points of lines){
+    ctx.moveTo(points[0][0],points[0][1]);
+    for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+}
 function oval(ctx,x,y,rx,ry,fill,stroke,width=1){
   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
   if(fill){ctx.fillStyle=fill;ctx.fill();}
@@ -78,14 +87,17 @@ function createCockpitRenderer(g){
     // The single chalk mark stays readable at speeds where individual grooves merge.
     const contrast=1/(1+Math.pow(Math.abs(sweep)/(spacing*.48),2));
     g.globalAlpha=contrast;
+    // The grooves never overlap, so each color is stroked as one path.
+    const grooves=[],edges=[];
     for(let i=0;i<count;i++){
       const phase=wheel.phase+i*spacing;
       const a=visible+Math.atan2(Math.sin(phase-visible),Math.cos(phase-visible));
       if(a<start-.12||a>start+Math.PI+.12)continue;
       const treadPoint=(x,offset)=>project(x,radius,clamp(a+offset,start,start+Math.PI));
-      line(g,[treadPoint(-21,0),treadPoint(-10,.06),treadPoint(0,.12),treadPoint(11,.05),treadPoint(21,0)],'#42483d',2.2);
-      line(g,[treadPoint(-20,.04),treadPoint(-9,.105),treadPoint(0,.155)],'#a2a28d',1);
+      grooves.push([treadPoint(-21,0),treadPoint(-10,.06),treadPoint(0,.12),treadPoint(11,.05),treadPoint(21,0)]);
+      edges.push([treadPoint(-20,.04),treadPoint(-9,.105),treadPoint(0,.155)]);
     }
+    polylines(g,grooves,'#42483d',2.2);polylines(g,edges,'#a2a28d',1);
     g.restore();
     const rimX=near*sidewall;
     path(g,[...nearEdge,...arc(rimX,radius-4,start+Math.PI,-Math.PI,30)],'#565c50',ink,1.6);
@@ -105,33 +117,58 @@ function createCockpitRenderer(g){
           project(near*20,radius,scuff),project(near*13,radius,scuff)],'#bcb8a0',null);
       }
       path(g,[...arc(rimX,41,a,.30,5),...arc(rimX,35,a+.30,-.30,5)],'#ded3af',null);
+      g.beginPath();
       for(let j=0;j<3;j++){
-        const angle=a+j*tau/3;
-        path(g,[...arc(rimX,15,angle,.85,5),...arc(rimX,8,angle+.85,-.85,5)],'#4b5145',null);
+        const angle=a+j*tau/3,opening=[...arc(rimX,15,angle,.85,5),...arc(rimX,8,angle+.85,-.85,5)];
+        g.moveTo(opening[0][0],opening[0][1]);
+        for(let k=1;k<opening.length;k++)g.lineTo(opening[k][0],opening[k][1]);
+        g.closePath();
       }
+      g.fillStyle='#4b5145';g.fill();
     }
     g.globalAlpha=1;
     path(g,arc(rimX,6,0,tau,16),'#b9b7a2',ink,1.2);
   }
-  let cachedDesign, bodyLayer;
+  // The axles sit under the wheels. The tie rods and body sit over them. Neither
+  // moves against the camera, so each is painted once at the pixel scale on screen.
+  function layer(scale,paint){
+    const c=surface(Math.ceil(520*scale),Math.ceil(300*scale)),ctx=c.getContext('2d');
+    ctx.setTransform(scale,0,0,scale,260*scale,225*scale);ctx.lineJoin='round';ctx.lineCap='round';
+    for(const side of [-1,1]){ctx.save();ctx.scale(side,1);paint(ctx);ctx.restore();}
+    return c;
+  }
+  function axle(ctx){
+    const plate=[[75,-35],[168,-88],[189,-84],[91,-22]];
+    path(ctx,plate,'#a8a598',ink,2.7);hatch(ctx,plate,'#7e8071',5,.62);
+    line(ctx,[[75,-36],[161,-82],[177,-83]],'#eee7ce',2.5);
+  }
+  function tieRod(ctx){
+    line(ctx,[[87,-44],[151,-66],[174,-64]],ink,5);line(ctx,[[87,-45],[150,-68],[173,-66]],'#b4b3a0',1.5);
+  }
+  let cachedDesign,layerScale=0,under,over;
+  function stamp(image,m){
+    // Copy at whole pixels when only scaled and moved. A tilt during a bump resamples.
+    if(m){g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(image,Math.round(m.e-260*m.a),Math.round(m.f-225*m.a));g.restore();}
+    else g.drawImage(image,-260,-225,520,300);
+  }
   return function cockpit(kart,frameTime,design,driver){
     g.save();g.lineCap='round';g.lineJoin='round';
+    let m=g.getTransform?g.getTransform():null;
+    if(m&&(m.b||m.c||m.a!==m.d||!(m.a>0)))m=null;
+    const scale=m?m.a:layerScale||2;
+    if(design!==cachedDesign||scale!==layerScale){
+      under=layer(scale,axle);
+      over=layer(scale,tieRod);
+      const ctx=over.getContext('2d');ctx.setTransform(scale,0,0,scale,260*scale,225*scale);
+      drawBody(ctx,design);
+      cachedDesign=design;layerScale=scale;
+    }
+    if(m&&m.a!==layerScale)m=null;
+    stamp(under,m);
     for(const wheel of kart.frontWheels){
-      g.save();g.scale(wheel.side,1);
-      const axle=[[75,-35],[168,-88],[189,-84],[91,-22]];
-      path(g,axle,'#a8a598',ink,2.7);hatch(g,axle,'#7e8071',5,.62);
-      line(g,[[75,-36],[161,-82],[177,-83]],'#eee7ce',2.5);
-      frontWheel(wheel,frameTime);
-      line(g,[[87,-44],[151,-66],[174,-64]],ink,5);line(g,[[87,-45],[150,-68],[173,-66]],'#b4b3a0',1.5);
-      g.restore();
+      g.save();g.scale(wheel.side,1);frontWheel(wheel,frameTime);g.restore();
     }
-    if(design!==cachedDesign){
-      bodyLayer=surface(1040,600);
-      const ctx=bodyLayer.getContext('2d');
-      ctx.setTransform(2,0,0,2,520,450);ctx.lineJoin='round';ctx.lineCap='round';
-      drawBody(ctx,design);cachedDesign=design;
-    }
-    g.drawImage(bodyLayer,-260,-225,520,300);
+    stamp(over,m);
     g.translate(0,-31);g.rotate(kart.steer*.43);
     oval(g,0,-1,100,66,null,ink,17);oval(g,-.5,-2,100,66,null,'#65695c',10);
     oval(g,-.7,-3,102,66,null,'#959481',1.3);
@@ -190,8 +227,8 @@ function createRenderer(canvas, track, design, driver) {
   let seed=714;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
   function pine(){
-    const c=surface(110,186),p=c.getContext('2d');
-    p.translate(55,179);p.lineJoin='round';p.lineCap='round';
+    const c=surface(220,372),p=c.getContext('2d');
+    p.scale(2,2);p.translate(55,179);p.lineJoin='round';p.lineCap='round';
     path(p,[[-3,0],[-3,-113],[1,-146],[4,0]],'#8b806a','#5b5a4b',1.4);
     line(p,[[-1,-20],[0,-4],[9,-2]],'#8e8874');
     const tones=['#adb09a','#a1a68e','#b7baa0','#a6ac91'];
@@ -214,8 +251,7 @@ function createRenderer(canvas, track, design, driver) {
     }
     return c;
   }
-  const cockpit=createCockpitRenderer(g),grain=document.getElementById('paperGrain');
-  let texture=null;
+  const cockpit=createCockpitRenderer(g);
   const bounds=track.nodes.reduce((b,n)=>[Math.min(b[0],n.x),Math.max(b[1],n.x),Math.min(b[2],n.z),Math.max(b[3],n.z)],[Infinity,-Infinity,Infinity,-Infinity]);
   const pines=Array.from({length:9},pine),trees=[],grass=[];
   for(let i=0;i<650;i++){
@@ -227,17 +263,23 @@ function createRenderer(canvas, track, design, driver) {
     const [x,z]=track.point(random()*track.length,side*(5.8+Math.pow(random(),1.6)*19));
     grass.push([x,z,.12+random()*.35]);
   }
-  // Pack the pencil drawings and their smaller versions into a single bitmap.
-  const pineWidths=[14,28,55,110],pineRows=[];
-  let atlasHeight=0;
-  for(const width of pineWidths){
-    const height=Math.round(width*186/110);
-    pineRows.push({width,height,y:atlasHeight});atlasHeight+=height+2;
+  // Pack every pencil tree at widths a quarter octave apart, largest first. A tree is
+  // drawn from the largest copy that fits, so it never grows by more than 19%.
+  const pineRows=[];
+  let shelfX=0,shelfY=0,shelfHeight=0,atlasWidth=0;
+  for(let k=18;k>=0;k--){
+    const width=Math.round(8*2**(k/4)),height=Math.round(width*186/110),span=pines.length*(width+2);
+    if(shelfX+span>2048){shelfY+=shelfHeight;shelfX=0;shelfHeight=0;}
+    pineRows.push({width,height,x:shelfX,y:shelfY});
+    shelfX+=span;shelfHeight=Math.max(shelfHeight,height+2);atlasWidth=Math.max(atlasWidth,shelfX);
   }
-  const pineAtlas=surface(112*pines.length,atlasHeight),atlasContext=pineAtlas.getContext('2d');
-  pines.forEach((pine,i)=>{
-    for(const row of pineRows)atlasContext.drawImage(pine,112*i+1,row.y+1,row.width,row.height);
-  });
+  const pineAtlas=surface(atlasWidth,shelfY+shelfHeight),atlasContext=pineAtlas.getContext('2d');
+  const pineCell=(row,i)=>[row.x+i*(row.width+2)+1,row.y+1,row.width,row.height];
+  // Reduce each copy from the next larger one, so every step stays a gentle resample.
+  pineRows.forEach((row,r)=>pines.forEach((pine,i)=>{
+    if(r)atlasContext.drawImage(pineAtlas,...pineCell(pineRows[r-1],i),...pineCell(row,i));
+    else atlasContext.drawImage(pine,...pineCell(row,i));
+  }));
   let forestImage=pineAtlas;
   if(typeof createImageBitmap==='function'){
     createImageBitmap(pineAtlas).then(bitmap=>{forestImage=bitmap;}).catch(()=>{});
@@ -308,21 +350,24 @@ function createRenderer(canvas, track, design, driver) {
   }
   // Change only the race canvas resolution after sustained slow or fast frames.
   // The browser keeps the controls at the display resolution.
+  // Each step lowers the resolution by an eighth, down to 0.75 canvas pixels per CSS pixel.
   let qualityStep=0,windowTime=0,slowTime=0,fastWindows=0;
   function pixelRatio(frameTime,racing){
+    const native=Math.min(window.devicePixelRatio||1,1.5);
+    const lowest=Math.max(0,Math.floor((1-.75/native)/.125+1e-9));
     if(racing&&frameTime>0){
       windowTime+=frameTime;
       if(frameTime>1/43)slowTime+=frameTime;
       if(windowTime>=1){
         if(slowTime>windowTime*.45){
-          qualityStep=Math.min(2,qualityStep+1);fastWindows=0;
+          qualityStep=Math.min(lowest,qualityStep+1);fastWindows=0;
         }else if(slowTime<windowTime*.05){
           if(++fastWindows>=12){qualityStep=Math.max(0,qualityStep-1);fastWindows=0;}
         }else fastWindows=0;
         windowTime=0;slowTime=0;
       }
     }else{windowTime=0;slowTime=0;fastWindows=0;}
-    const native=Math.min(window.devicePixelRatio||1,1.5);
+    qualityStep=Math.min(qualityStep,lowest);
     return native*(1-qualityStep*.125);
   }
   return function draw(kart,frameTime=0,robots=[],boxes=[],passenger=null,musicPads=[]){
@@ -339,14 +384,28 @@ function createRenderer(canvas, track, design, driver) {
     const depth=(x,z)=>(x-kart.x)*sn+(z-kart.z)*cs;
     const side=(x,z)=>(x-kart.x)*cs-(z-kart.z)*sn;
     function project(x,y,z){const d=depth(x,z);return [w/2+f*side(x,z)/d,horizon-f*(y-eye)/d];}
-    function face(points,fill,stroke=null){
+    function clipped(points){
       const poly=[],near=.34;
       for(let i=0;i<points.length;i++){
         const a=points[i],b=points[(i+1)%points.length],ad=depth(a[0],a[1]),bd=depth(b[0],b[1]);
         if(ad>=near)poly.push(project(a[0],0,a[1]));
         if((ad>=near)!==(bd>=near)){const t=(near-ad)/(bd-ad);poly.push(project(a[0]+(b[0]-a[0])*t,0,a[1]+(b[1]-a[1])*t));}
       }
+      return poly;
+    }
+    function face(points,fill,stroke=null){
+      const poly=clipped(points);
       if(poly.length>=3)path(g,poly,fill,stroke,.7);
+    }
+    // Add a ground polygon to the current path. Shapes on the flat ground never hide
+    // one another, so all shapes of one color can be filled with a single call. One
+    // fill also leaves no seams between road segments, and validateLoop rejects folds.
+    function addFace(points){
+      const poly=clipped(points);
+      if(poly.length<3)return;
+      g.moveTo(poly[0][0],poly[0][1]);
+      for(let i=1;i<poly.length;i++)g.lineTo(poly[i][0],poly[i][1]);
+      g.closePath();
     }
     g.fillStyle=paper;g.fillRect(0,0,w,h);
     // Azimuth-locked crags and pencil hatching keep the skyline fixed as the kart turns.
@@ -373,28 +432,49 @@ function createRenderer(canvas, track, design, driver) {
       path(g,[[-18,2],[38,-4],[-18,17],[-22,10]],'#c2c7b2',ink,1.3);
       line(g,[[-35,-11],[-18,2],[33,-4]],'#8f927d',1.2);g.restore();
     }
+    const blades=[];
+    g.beginPath();
     for(const [x,z,size] of grass){
       const d=depth(x,z);if(d<.6||d>95||Math.abs(side(x,z))>d*w/(2*f)+.5)continue;
       const [u,y]=project(x,0,z),s=f*size/d;
-      line(g,[[u-s*.7,y-s*.35],[u,y],[u+s*.26,y-s*.75]],'#a7ac91',.9);
-      if(s>4)line(g,[[u+s*.15,y],[u+s*.85,y-s*.32]],'#919a80',.8);
+      g.moveTo(u-s*.7,y-s*.35);g.lineTo(u,y);g.lineTo(u+s*.26,y-s*.75);
+      if(s>4)blades.push(u+s*.15,y,u+s*.85,y-s*.32);
     }
+    g.strokeStyle='#a7ac91';g.lineWidth=.9;g.stroke();
+    g.beginPath();
+    for(let i=0;i<blades.length;i+=4){g.moveTo(blades[i],blades[i+1]);g.lineTo(blades[i+2],blades[i+3]);}
+    g.strokeStyle='#919a80';g.lineWidth=.8;g.stroke();
     const order=[];
     for(let i=0;i<road.length;i++){
       const a=road[i],j=(i+1)%road.length,b=road[j],d=depth(a.mid[0],a.mid[1]);
       if(d< -5||Math.abs(side(a.mid[0],a.mid[1]))>Math.max(d,0)*w/(2*f)+10)continue;
       order.push({i,j,d});
     }
-    order.sort((a,b)=>b.d-a.d);
-    for(const {i,j,d} of order){
+    g.beginPath();
+    for(const {i,j} of order){
       const a=road[i].edges,b=road[j].edges;
-      face([a[1],b[1],b[2],a[2]],'#cecabb','#cecabb');
-      const color=Math.floor(i/2)%2?'#b16c55':'#ede6d4';
-      for(const t of road[i].curbSides)face([a[t],b[t],b[t+1],a[t+1]],color,'#736e60');
+      addFace([a[1],b[1],b[2],a[2]]);
+    }
+    g.fillStyle='#cecabb';g.fill();
+    for(const red of [false,true]){
+      g.beginPath();
+      for(const {i,j} of order){
+        if((Math.floor(i/2)%2===1)!==red)continue;
+        const a=road[i].edges,b=road[j].edges;
+        for(const t of road[i].curbSides)addFace([a[t],b[t],b[t+1],a[t+1]]);
+      }
+      g.fillStyle=red?'#b16c55':'#ede6d4';g.fill();g.strokeStyle='#736e60';g.lineWidth=.7;g.stroke();
+    }
+    g.beginPath();
+    for(const {i,d} of order){
       if(d>.6)for(const [p,q] of road[i].wear){
-        if(depth(...p)>.45&&depth(...q)>.45)line(g,[project(p[0],0,p[1]),project(q[0],0,q[1])],'#b5b1a2',.85);
+        if(depth(...p)>.45&&depth(...q)>.45){
+          const from=project(p[0],0,p[1]),to=project(q[0],0,q[1]);
+          g.moveTo(from[0],from[1]);g.lineTo(to[0],to[1]);
+        }
       }
     }
+    g.strokeStyle='#b5b1a2';g.lineWidth=.85;g.stroke();
     for(const stripe of stripes)face(stripe.p,stripe.color);
     for(const pad of musicPads){
       const d=depth(pad.x,pad.z);
@@ -432,8 +512,12 @@ function createRenderer(canvas, track, design, driver) {
       }else if(type==='tree'){
         const s=f*obj.h/d;
         const width=s*110/179,pixels=width*dpr;
-        const row=pineRows[pixels<=14?0:pixels<=28?1:pixels<=55?2:3];
-        g.drawImage(forestImage,112*obj.variant+1,row.y+1,row.width,row.height,u-width/2,y-s,width,s*186/179);
+        const row=pineRows.find(r=>r.width<=pixels)||pineRows[pineRows.length-1];
+        // Nearest sampling is much cheaper than filtering and keeps a small enlargement crisp.
+        const sharp=pixels>=row.width&&pixels<row.width*1.2;
+        if(sharp)g.imageSmoothingEnabled=false;
+        g.drawImage(forestImage,...pineCell(row,obj.variant),u-width/2,y-s,width,s*186/179);
+        if(sharp)g.imageSmoothingEnabled=true;
       }else if(type==='pit'){
         const s=f/d;
         g.save();g.translate(u,y);g.scale(s,s);
@@ -481,7 +565,5 @@ function createRenderer(canvas, track, design, driver) {
       g.drawImage(ridingPip,-36,-70.5,105,75);g.restore();
     }
     g.restore();map(kart,w,robots);
-    if(!texture&&grain.naturalWidth)texture=g.createPattern(grain,'repeat');
-    if(texture){g.fillStyle=texture;g.fillRect(0,0,w,h);}
   };
 }
