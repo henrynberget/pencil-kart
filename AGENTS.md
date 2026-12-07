@@ -14,6 +14,10 @@ open "$PWD/Pencil Kart.app"
 
 `build.sh` compiles the Objective-C AppKit/WebKit host with `xcrun clang`, targets macOS 10.15, copies the local game assets, and ad-hoc signs the bundle. The game runs without a web server or package install. Edit **`Game/` and `Sources/`**. The build copies those files into `Pencil Kart.app`.
 
+### Web version
+
+`Website/dist` is the browser copy of the game. It mirrors `Game/` with web-only changes: `browser.js` adds touch driving pads, browser camera capture and audio unlock. When a change to `Game/` should also reach the web, make the same change in `Website/dist`. Every push to `main` that touches `Website/dist` publishes it to GitHub Pages through `.github/workflows/pages.yml`. To try it locally, run `python3 -m http.server -d Website/dist` and open http://localhost:8000.
+
 After changing the game, quit the previous copy and open the rebuilt bundle to load the new resources. Closing the last game window quits the app. If someone says the game is missing, open the exact path above and check for a visible **Pencil Kart** window across the attached displays. On this Mac it has appeared on the external monitor.
 
 ## Where to make changes
