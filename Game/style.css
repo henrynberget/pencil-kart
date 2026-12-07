@@ -68,3 +68,7 @@ button:disabled,#raceSketch:disabled{opacity:.45;cursor:default}
 .scorecard{position:relative}
 @keyframes paper-fall{from{transform:translateY(0) rotate(10deg)}to{transform:translate(var(--drift),80vh) rotate(380deg)}}
 @media(prefers-reduced-motion:reduce){#confetti{display:none}}
+
+#passengerTicket{display:table;margin:8px auto 4px;padding:4px 12px;background:#e0e6c8;color:#3a4c38;border:1px dashed #607659;font:italic bold 15px Georgia,serif;transform:rotate(-2deg)}
+#passengerTicket[hidden]{display:none}
+#passengerTicket span{font:10px Menlo,monospace;text-transform:uppercase;letter-spacing:.06em;margin-right:6px}

@@ -152,7 +152,40 @@ function createCockpitRenderer(g){
   };
 }
 
+// A pair of small pencil illustrations, painted once for the road and dashboard.
+function drawPip(waiting){
+  const sprite=surface(280,200),p=sprite.getContext('2d'),ink='#384633';
+  p.scale(2,2);p.translate(48,94);p.lineJoin='round';p.lineCap='round';
+  if(waiting){
+    oval(p,4,-2,44,4,'rgba(65,58,38,.18)',null);
+    path(p,[[-26,-17],[21,-18],[23,-4],[19,-2],[-25,-2]],'#bb8453',ink,1.6);
+    for(const x of [-16,11])line(p,[[x,-16],[x+1,-4]],'#785b45',3);
+    line(p,[[45,-4],[46,-56]],'#796646',3.5);
+    path(p,[[27,-71],[68,-74],[71,-52],[27,-49]],'#f4e7bf',ink,1.7);
+    p.save();p.translate(49,-61);p.rotate(-.065);p.textAlign='center';
+    p.font='bold 13px Georgia';p.fillStyle=ink;p.fillText('LIFT?',0,4);p.restore();
+    p.translate(0,-15);
+  }
+  // Folded legs, a round belly, and an orange neckerchief.
+  oval(p,-13,-11,12,8,'#71916a',ink,1.6);
+  oval(p,12,-10,12,8,'#71916a',ink,1.6);
+  oval(p,0,-19,17,16,'#91ad71',ink,1.7);
+  oval(p,1,-17,11,10,'#d3d6a2',null);
+  path(p,[[-13,-29],[12,-28],[22,-23],[16,-22],[20,-17],[8,-23],[-11,-25]],'#ca714d',ink,1.3);
+  oval(p,0,-39,21,13,'#9fbd81',ink,1.7);
+  for(const x of [-12,11]){
+    oval(p,x,-49,7.5,9,'#9fbd81',ink,1.5);
+    oval(p,x,-50,4.5,5.4,'#f7eed5',null);
+    oval(p,x+1,-50,2,3,ink,null);
+    oval(p,x,-37,3,1.5,'#c89374',null);
+    line(p,[[x,-7],[x-4,-3],[x-7,-4]],ink,1.3);
+  }
+  line(p,[[-8,-37],[-4,-34],[2,-33],[8,-36]],ink,1.3);
+  return sprite;
+}
+
 function createRenderer(canvas, track, design, driver) {
+  const waitingPip=drawPip(true),ridingPip=drawPip(false);
   const g=canvas.getContext('2d'), ink='#383c34', paper='#f5efdf', rust='#aa4d38', tau=2*Math.PI;
   let seed=714;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -263,7 +296,7 @@ function createRenderer(canvas, track, design, driver) {
     const [x,y]=mapPoint(k.x,k.z);g.translate(x,y);g.rotate(k.angle);
     path(g,[[0,-6],[4,4],[0,2],[-4,4]],rust,paper,1.2);g.restore();
   }
-  return function draw(kart,frameTime=0,robots=[],boxes=[]){
+  return function draw(kart,frameTime=0,robots=[],boxes=[],passenger=null){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(w<1||h<1)return;
     const dpr=Math.min(window.devicePixelRatio||1,1.5);
@@ -338,6 +371,7 @@ function createRenderer(canvas, track, design, driver) {
     }
     for(const t of trees)add(t,t.x,t.z,'tree',4);
     for(const box of boxes)if(box.collectedLap!==kart.lap)add(box,box.x,box.z,'item',1);
+    if(passenger&&passenger.boardedAt===null)add(passenger,passenger.x,passenger.z,'passenger',1.5);
     add(null,...pitSign,'pit',2);
     for(const p of posts)add(p,p.x,p.z,'post',1);
     robots.forEach((r,i)=>add(i,r.x,r.z,'robot',1.4));
@@ -346,6 +380,9 @@ function createRenderer(canvas, track, design, driver) {
       const [u,y]=project(x,0,z);
       if(type==='robot'){
         paintRobot(g,robots[obj],models[obj],depth,project,f);
+      }else if(type==='passenger'){
+        const size=f/d*.019;
+        g.drawImage(waitingPip,u-48*size,y-94*size,140*size,100*size);
       }else if(type==='item'){
         const scale=f/d;
         g.save();g.translate(u,y);g.scale(scale,scale);
@@ -398,7 +435,13 @@ function createRenderer(canvas, track, design, driver) {
     const scale=Math.min(w/950,h/445),bounce=Math.sin(kart.distance*1.8)*Math.min(.85,Math.abs(kart.speed)*.04);
     g.save();g.translate(w/2+recoil*hit.side*20*scale,h+10+(bounce-recoil*hit.forward*10)*scale);
     g.rotate(-recoil*hit.side*.042);g.scale(scale,scale);
-    cockpit(kart,frameTime,design,driver);g.restore();map(kart,w,robots);
+    cockpit(kart,frameTime,design,driver);
+    if(passenger&&passenger.boardedAt!==null){
+      g.save();g.translate(-72,-68);
+      if(!reducedMotion.matches)g.rotate(.06*kart.steer);
+      g.drawImage(ridingPip,-36,-70.5,105,75);g.restore();
+    }
+    g.restore();map(kart,w,robots);
     g.fillStyle=texture;g.fillRect(0,0,w,h);
   };
 }

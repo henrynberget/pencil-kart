@@ -97,6 +97,8 @@ class RobotRace {
   constructor(track){
     this.track=track;
     this.clock=0;this.stoppedTime=0;this.onRoad=0;this.bestLap=Infinity;this.result=null;
+    const at=Math.min(32,track.length*.12),[x,z]=track.point(at,track.width*.27);
+    this.passenger={at,x,z,boardedAt:null};
     this.boxes=[.19,.48,.79].map((fraction,i)=>{
       const at=track.length*fraction,[x,z]=track.point(at,[0,1,-1][i]);
       return {at,x,z,collectedLap:0};
@@ -194,10 +196,13 @@ class RobotRace {
     const beforeLap=kart.lap, beforeProgress=kart.progress, beforeDistance=kart.distance;
     kart.step(dt,()=>this.moveField(kart,dt));
     if(!kart.started)return;
+    const passenger=this.passenger;
+    const lapPosition=kart.progress-(kart.lap-1)*this.track.length;
+    if(passenger.boardedAt===null&&Math.abs(lapPosition-passenger.at)<3&&
+        Math.hypot(kart.x-passenger.x,kart.z-passenger.z)<2.7)passenger.boardedAt=this.clock;
     if(!kart.item&&!kart.turboTime&&!kart.shieldTime){
-      const at=kart.progress-(kart.lap-1)*this.track.length;
       for(const box of this.boxes){
-        if(box.collectedLap===kart.lap||Math.abs(at-box.at)>3||Math.hypot(kart.x-box.x,kart.z-box.z)>1.7)continue;
+        if(box.collectedLap===kart.lap||Math.abs(lapPosition-box.at)>3||Math.hypot(kart.x-box.x,kart.z-box.z)>1.7)continue;
         box.collectedLap=kart.lap;kart.item=Math.random()<.5?'Turbo':'Shield';break;
       }
     }

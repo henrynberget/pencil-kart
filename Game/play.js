@@ -83,7 +83,7 @@ function frame(now){
     while(dt>.000001){const tick=Math.min(1/120,dt);race.step(kart,tick);dt-=tick;}
     const finish=race.result;
     if(finish)sound.quiet();else sound.update(kart,kart.lap>previousLap);
-    render(kart,kart.paused?0:frameTime,race.robots,race.boxes);
+    render(kart,kart.paused?0:frameTime,race.robots,race.boxes,race.passenger);
     itemButton.disabled=!kart.item||kart.paused||Boolean(finish);
     itemButton.hidden=Boolean(finish);
     const effect=kart.turboTime?'Turbo · '+Math.ceil(kart.turboTime)+' s':kart.shieldTime?'Shield · '+Math.ceil(kart.shieldTime)+' s':'';
@@ -96,6 +96,7 @@ function frame(now){
       label(ui.resultTime,formatTime(finish.time));label(ui.resultLap,formatTime(finish.bestLap));
       label(ui.resultRoad,(Math.floor(finish.roadShare*1000)/10)+'%');
       label(ui.ratingReason,finish.stars+'/5 stars · 1 for finishing + '+finish.beaten+' for rivals beaten + '+Number(finish.clean)+' for staying on track at least 90% of the distance.');
+      document.getElementById('passengerTicket').hidden=race.passenger.boardedAt===null;
       ui.results.hidden=false;ui.again.focus();
     }else if(!finish)ui.results.hidden=true;
     ui.pause.disabled=Boolean(finish);
@@ -113,6 +114,7 @@ function frame(now){
       else if(!kart.started)notice=saveWarning||'3 laps · Hold W or ↑ to start';
       else if(kart.inPit&&kart.pitTime<pitServiceSeconds)
         notice=kart.pitTime>0?'Changing tires · '+Math.ceil(pitServiceSeconds-kart.pitTime)+' s':'Pit stop · brake to change tires';
+      else if(race.passenger.boardedAt!==null&&race.clock-race.passenger.boardedAt<3)notice='Pip hopped aboard!';
       else if(race.stoppedTime>=3)notice='Keep going!';
       else if(kart.inPit)notice='Fresh tires · accelerate to rejoin';
       else if(kart.hintTime>0)notice='Lap complete · '+formatTime(kart.lastLap);
