@@ -79,11 +79,11 @@ function frame(now){
   let dt=frameTime;
   const active=!race.result&&!kart.paused&&(kart.started||kart.keys.size>0||Math.abs(kart.steer)>.0001);
   if(!editing&&(active||dirty)){
-    const previousLap=kart.lap;
+    const previousLap=kart.lap,previousNote=race.noteTime;
     while(dt>.000001){const tick=Math.min(1/120,dt);race.step(kart,tick);dt-=tick;}
     const finish=race.result;
-    if(finish)sound.quiet();else sound.update(kart,kart.lap>previousLap);
-    render(kart,kart.paused?0:frameTime,race.robots,race.boxes,race.passenger);
+    if(finish)sound.quiet();else sound.update(kart,kart.lap>previousLap,race.noteTime!==previousNote?race.notePitch:0);
+    render(kart,kart.paused?0:frameTime,race.robots,race.boxes,race.passenger,race.musicPads);
     itemButton.disabled=!kart.item||kart.paused||Boolean(finish);
     itemButton.hidden=Boolean(finish);
     const effect=kart.turboTime?'Turbo · '+Math.ceil(kart.turboTime)+' s':kart.shieldTime?'Shield · '+Math.ceil(kart.shieldTime)+' s':'';
@@ -115,6 +115,8 @@ function frame(now){
       else if(kart.inPit&&kart.pitTime<pitServiceSeconds)
         notice=kart.pitTime>0?'Changing tires · '+Math.ceil(pitServiceSeconds-kart.pitTime)+' s':'Pit stop · brake to change tires';
       else if(race.passenger.boardedAt!==null&&race.clock-race.passenger.boardedAt<3)notice='Pip hopped aboard!';
+      else if(race.clock-race.noteTime<(race.noteCount===3?2.5:1.4))
+        notice=race.noteCount===3?'♫ Encore turbo!':'♪  '+race.noteCount+' of 3 notes';
       else if(race.stoppedTime>=3)notice='Keep going!';
       else if(kart.inPit)notice='Fresh tires · accelerate to rejoin';
       else if(kart.hintTime>0)notice='Lap complete · '+formatTime(kart.lastLap);

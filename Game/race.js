@@ -93,12 +93,30 @@ function resolveImpact(a,bodyA,b,hit){
   }
 }
 
+// Three painted xylophone bars follow the road, including hand-drawn bends.
+function makeMusicPads(track){
+  const halfWidth=track.width*.24,spacing=Math.min(10,track.length*.045);
+  return ['#da927b','#e1c46d','#87b4aa'].map((color,i)=>{
+    const at=track.length*.36+(i-1)*spacing,lane=(i-1)*track.width*.13;
+    const [x,z]=track.point(at,lane);
+    const shape=points=>points.map(([across,along])=>track.point(at+along,lane+across));
+    const rim=halfWidth-.18;
+    const bar=shape([[-rim,-1.65],[rim,-1.65],[halfWidth,-1.38],[halfWidth,1.38],
+      [rim,1.65],[-rim,1.65],[-halfWidth,1.38],[-halfWidth,-1.38]]);
+    const note=shape([[-.5,-.55],[-.22,-.77],[.14,-.64],[.25,-.39],[.25,.56],
+      [.62,.34],[.83,.37],[.59,.78],[.04,.98],[.04,-.28],[-.26,-.24],[-.5,-.34]]);
+    return {at,x,z,halfWidth,bar,note,color,pitch:[523.25,659.25,783.99][i],playedLap:0};
+  });
+}
+
 class RobotRace {
   constructor(track){
     this.track=track;
     this.clock=0;this.stoppedTime=0;this.onRoad=0;this.bestLap=Infinity;this.result=null;
     const at=Math.min(32,track.length*.12),[x,z]=track.point(at,track.width*.27);
     this.passenger={at,x,z,boardedAt:null};
+    this.musicPads=makeMusicPads(track);
+    this.noteTime=-Infinity;this.notePitch=0;this.noteCount=0;
     this.boxes=[.19,.48,.79].map((fraction,i)=>{
       const at=track.length*fraction,[x,z]=track.point(at,[0,1,-1][i]);
       return {at,x,z,collectedLap:0};
@@ -200,6 +218,14 @@ class RobotRace {
     const lapPosition=kart.progress-(kart.lap-1)*this.track.length;
     if(passenger.boardedAt===null&&Math.abs(lapPosition-passenger.at)<3&&
         Math.hypot(kart.x-passenger.x,kart.z-passenger.z)<2.7)passenger.boardedAt=this.clock;
+    for(const pad of this.musicPads){
+      const target=(kart.lap-1)*this.track.length+pad.at;
+      if(pad.playedLap===kart.lap||beforeProgress>=target||kart.progress<target)continue;
+      if(Math.hypot(kart.x-pad.x,kart.z-pad.z)>pad.halfWidth)continue;
+      pad.playedLap=kart.lap;this.noteTime=this.clock;this.notePitch=pad.pitch;
+      this.noteCount=this.musicPads.filter(p=>p.playedLap===kart.lap).length;
+      if(this.noteCount===3)kart.turboTime=Math.max(kart.turboTime,2.5);
+    }
     if(!kart.item&&!kart.turboTime&&!kart.shieldTime){
       for(const box of this.boxes){
         if(box.collectedLap===kart.lap||Math.abs(lapPosition-box.at)>3||Math.hypot(kart.x-box.x,kart.z-box.z)>1.7)continue;

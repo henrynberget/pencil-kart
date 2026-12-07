@@ -88,11 +88,11 @@ class KartSound {
     }
     this.sleepTimer=setTimeout(()=>{if(!this.active)ctx.suspend().catch(()=>{});},160);
   }
-  bell(){
+  bell(pitch=880){
     const ctx=this.context, now=ctx.currentTime;
     for(const [hz,volume,decay] of [[880,.13,.40],[1320,.055,.27],[2117,.022,.19]]){
       const tone=ctx.createOscillator(), envelope=ctx.createGain();
-      tone.frequency.value=hz;
+      tone.frequency.value=hz*pitch/880;
       envelope.gain.setValueAtTime(.0001,now);
       envelope.gain.exponentialRampToValueAtTime(volume,now+.006);
       envelope.gain.exponentialRampToValueAtTime(.0001,now+decay);
@@ -101,7 +101,7 @@ class KartSound {
       tone.start(now);tone.stop(now+decay+.01);this.bells.add(envelope);
     }
   }
-  update(kart,finishedLap){
+  update(kart,finishedLap,notePitch){
     const impact=kart.impact.sound;
     kart.impact.sound=0;
     if(!kart.started||kart.paused||this.muted||!this.available){this.quiet();return;}
@@ -147,6 +147,7 @@ class KartSound {
         node.gain.setValueAtTime(0,now+tail+.002);
       }
     }
+    if(notePitch)this.bell(notePitch);
     if(finishedLap)this.bell();
   }
 }

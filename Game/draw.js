@@ -296,7 +296,7 @@ function createRenderer(canvas, track, design, driver) {
     const [x,y]=mapPoint(k.x,k.z);g.translate(x,y);g.rotate(k.angle);
     path(g,[[0,-6],[4,4],[0,2],[-4,4]],rust,paper,1.2);g.restore();
   }
-  return function draw(kart,frameTime=0,robots=[],boxes=[],passenger=null){
+  return function draw(kart,frameTime=0,robots=[],boxes=[],passenger=null,musicPads=[]){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(w<1||h<1)return;
     const dpr=Math.min(window.devicePixelRatio||1,1.5);
@@ -365,6 +365,12 @@ function createRenderer(canvas, track, design, driver) {
       }
     }
     for(const stripe of stripes)face(stripe.p,stripe.color);
+    for(const pad of musicPads){
+      const d=depth(pad.x,pad.z);
+      if(d< -4||d>110||Math.abs(side(pad.x,pad.z))>Math.max(0,d)*w/(2*f)+5)continue;
+      face(pad.bar,pad.playedLap===kart.lap?'#e8e0c9':pad.color,ink);
+      face(pad.note,ink);
+    }
     const objects=[];
     function add(obj,x,z,type,pad){
       const d=depth(x,z);if(d>.65&&d<165&&Math.abs(side(x,z))<=d*w/(2*f)+pad)objects.push({obj,x,z,d,type});
