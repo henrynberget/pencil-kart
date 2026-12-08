@@ -83,7 +83,7 @@ function frame(now){
     while(dt>.000001){const tick=Math.min(1/120,dt);race.step(kart,tick);dt-=tick;}
     const finish=race.result;
     if(finish)sound.quiet();else sound.update(kart,kart.lap>previousLap,race.noteTime!==previousNote?race.notePitch:0);
-    render(kart,kart.paused?0:frameTime,race.robots,race.boxes,race.passenger,race.musicPads);
+    render(kart,kart.paused?0:frameTime,race);
     itemButton.disabled=!kart.item||kart.paused||Boolean(finish);
     itemButton.hidden=Boolean(finish);
     const effect=kart.turboTime?'Turbo · '+Math.ceil(kart.turboTime)+' s':kart.shieldTime?'Shield · '+Math.ceil(kart.shieldTime)+' s':'';
@@ -96,6 +96,9 @@ function frame(now){
       label(ui.resultTime,formatTime(finish.time));label(ui.resultLap,formatTime(finish.bestLap));
       label(ui.resultRoad,(Math.floor(finish.roadShare*1000)/10)+'%');
       label(ui.ratingReason,finish.stars+'/5 stars · 1 for finishing + '+finish.beaten+' for rivals beaten + '+Number(finish.clean)+' for staying on track at least 90% of the distance.');
+      const found=race.grassDiscoveries.filter(site=>site.foundAt!==null).length;
+      const finds=document.getElementById('grassFinds');
+      label(finds,'Grass discoveries · '+found+' / '+race.grassDiscoveries.length);finds.hidden=found===0;
       document.getElementById('passengerTicket').hidden=race.passenger.boardedAt===null;
       ui.results.hidden=false;ui.again.focus();
     }else if(!finish)ui.results.hidden=true;
@@ -114,6 +117,7 @@ function frame(now){
       else if(!kart.started)notice=saveWarning||'3 laps · Hold W or ↑ to start';
       else if(kart.inPit&&kart.pitTime<pitServiceSeconds)
         notice=kart.pitTime>0?'Changing tires · '+Math.ceil(pitServiceSeconds-kart.pitTime)+' s':'Pit stop · brake to change tires';
+      else if(race.latestDiscovery&&race.clock-race.latestDiscovery.foundAt<3)notice=race.latestDiscovery.message;
       else if(race.passenger.boardedAt!==null&&race.clock-race.passenger.boardedAt<3)notice='Pip hopped aboard!';
       else if(race.clock-race.noteTime<(race.noteCount===3?2.5:1.4))
         notice=race.noteCount===3?'♫ Encore turbo!':'♪  '+race.noteCount+' of 3 notes';

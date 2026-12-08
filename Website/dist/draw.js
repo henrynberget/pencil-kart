@@ -370,7 +370,8 @@ function createRenderer(canvas, track, design, driver) {
     qualityStep=Math.min(qualityStep,lowest);
     return native*(1-qualityStep*.125);
   }
-  return function draw(kart,frameTime=0,robots=[],boxes=[],passenger=null,musicPads=[]){
+  return function draw(kart,frameTime,race){
+    const {robots,boxes,passenger,musicPads,grassDiscoveries}=race;
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(w<1||h<1)return;
     const dpr=pixelRatio(frameTime,kart.started&&!kart.paused);
@@ -489,6 +490,7 @@ function createRenderer(canvas, track, design, driver) {
     for(const t of trees)add(t,t.x,t.z,'tree',4);
     for(const box of boxes)if(box.collectedLap!==kart.lap)add(box,box.x,box.z,'item',1);
     if(passenger&&passenger.boardedAt===null)add(passenger,passenger.x,passenger.z,'passenger',1.5);
+    for(const site of grassDiscoveries)add(site,site.x,site.z,'discovery',2);
     add(null,...pitSign,'pit',2);
     for(const p of posts)add(p,p.x,p.z,'post',1);
     robots.forEach((r,i)=>add(i,r.x,r.z,'robot',1.4));
@@ -497,6 +499,11 @@ function createRenderer(canvas, track, design, driver) {
       const [u,y]=project(x,0,z);
       if(type==='robot'){
         rivals[obj](g,robots[obj],depth,project,f,d,u,y,kart.angle,(u-w/2)/f,dpr);
+      }else if(type==='discovery'){
+        const scale=f/d*.036;
+        g.save();g.translate(u,y);g.scale(scale,scale);
+        drawGrassDiscovery(g,obj.kind,obj.foundAt===null?null:race.clock-obj.foundAt,reducedMotion.matches);
+        g.restore();
       }else if(type==='passenger'){
         const size=f/d*.019;
         g.drawImage(waitingPip,u-48*size,y-94*size,140*size,100*size);

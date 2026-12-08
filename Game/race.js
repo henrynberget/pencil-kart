@@ -109,6 +109,31 @@ function makeMusicPads(track){
   });
 }
 
+function makeGrassDiscoveries(track){
+  const sites=[];
+  const landmarks=[
+    ['rabbit',.23,-1,'A rabbit popped out of the hat!'],
+    ['pinwheel',.55,1,'The pinwheel burst into confetti!'],
+    ['dragon',.83,-1,'A pocket dragon hatched!']
+  ];
+  for(const [kind,fraction,preferredSide,message] of landmarks){
+    // Try either verge, moving along the course if a crossing or pit occupies it.
+    for(let shift=0;shift<track.length;shift+=2){
+      const at=(track.length*fraction+shift)%track.length;
+      for(const side of [preferredSide,-preferredSide]){
+        const [x,z]=track.point(at,side*(track.width/2+1.65));
+        const nearest=track.locate(x,z);
+        if(nearest.dist<track.width/2+1.2||track.inPit(nearest,x,z))continue;
+        if(sites.some(site=>Math.hypot(site.x-x,site.z-z)<14))continue;
+        sites.push({kind,at,x,z,message,foundAt:null});
+        break;
+      }
+      if(sites.length&&sites[sites.length-1].kind===kind)break;
+    }
+  }
+  return sites;
+}
+
 class RobotRace {
   constructor(track){
     this.track=track;
@@ -116,6 +141,8 @@ class RobotRace {
     const at=Math.min(32,track.length*.12),[x,z]=track.point(at,track.width*.27);
     this.passenger={at,x,z,boardedAt:null};
     this.musicPads=makeMusicPads(track);
+    this.grassDiscoveries=makeGrassDiscoveries(track);
+    this.latestDiscovery=null;
     this.noteTime=-Infinity;this.notePitch=0;this.noteCount=0;
     this.boxes=[.19,.48,.79].map((fraction,i)=>{
       const at=track.length*fraction,[x,z]=track.point(at,[0,1,-1][i]);
@@ -214,6 +241,15 @@ class RobotRace {
     const beforeLap=kart.lap, beforeProgress=kart.progress, beforeDistance=kart.distance;
     kart.step(dt,()=>this.moveField(kart,dt));
     if(!kart.started)return;
+    if(kart.onGrass){
+      for(const site of this.grassDiscoveries){
+        if(site.foundAt!==null||Math.hypot(kart.x-site.x,kart.z-site.z)>6)continue;
+        // At a crossing the physics follows one branch, but both ribbons are road.
+        if(this.track.hasCrossings&&this.track.locate(kart.x,kart.z).dist<=this.track.width/2)continue;
+        site.foundAt=this.clock;
+        this.latestDiscovery=site;
+      }
+    }
     const passenger=this.passenger;
     const lapPosition=kart.progress-(kart.lap-1)*this.track.length;
     if(passenger.boardedAt===null&&Math.abs(lapPosition-passenger.at)<3&&

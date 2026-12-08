@@ -18,6 +18,7 @@ Hold **W** or **↑** for gas, steer with **A/D** or **←/→**, and hold **S**
 - **Pip the frog** waits near the start with a **LIFT?** sign. Pass close and he’ll hop onto your dashboard. Finish with him aboard to get a passenger ticket.
 - **Encore Turbo.** About a third of the way around, three colored bars cross different parts of the road. Drive forward over all three on the same lap to play a melody and get a 2.5-second turbo. You keep any item you’re carrying. The bars reset every lap, including on tracks you draw.
 - Look up as you start the final lap for a paper airplane.
+- **Grass discoveries.** Steer past the curb near the magician’s hat to make a rabbit pop out. Further around, brush past the pinwheel to send confetti flying, then look for a speckled egg and meet the pocket dragon. Each reacts once per race, including on tracks you draw. Your finish card counts the ones you found.
 
 </details>
 

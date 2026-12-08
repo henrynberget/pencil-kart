@@ -49,6 +49,8 @@ Each circuit has an optional green pit bay marked **P** on the minimap. Stop in 
 
 Pip and the music pads are created in `RobotRace` on stock and custom circuits. Pip boards once per race and unlocks a passenger ticket at the finish. Each music pad sounds once per lap on a forward crossing. All three on one lap give at least 2.5 seconds of turbo while preserving the held item. Restart clears both discoveries.
 
+Three grass landmarks are placed within the drivable verge, clear of the pit and other road branches. Each reacts once per race when the kart approaches on grass. `verge.js` draws their idle and revealed poses using the race clock.
+
 ## Sketchbook and saved data
 
 - The logical sheet is **720 × 420** at **0.52 m per sheet unit**. A track stroke is an ordered array of `[x, y]` points. Its start sets the timing line and its order sets race direction. `validateLoop(raw)` accepts at-grade crossings and checks closure, size, bend radius and clearance between nearby stretches. It returns either a message and optional problem location, or a sampled circuit and preview route.
