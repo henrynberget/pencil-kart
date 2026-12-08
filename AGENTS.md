@@ -1,6 +1,6 @@
 # Pencil Kart
 
-Pencil Kart is a standalone, offline macOS game. You race from the driver’s seat on a pencil-drawn circuit. The Sketchbook lets you draw the track from above and the kart body as you see it from the seat. The Driver sheet lets you choose a racer and customize their racing name, suit and scarf. The Track sheet also imports a JPEG or PNG photo of a paper circuit or takes a still with the Mac’s camera. The current input is a mouse or trackpad.
+Pencil Kart runs as a standalone offline macOS game and as a browser game. You race from the driver’s seat on a pencil-drawn circuit. The Sketchbook lets you draw the track from above and the kart body as you see it from the seat. The Driver sheet lets you choose a racer and customize their racing name, suit and scarf. The Track sheet also imports a JPEG or PNG photo of a paper circuit or takes a still with the Mac’s camera. The Mac Sketchbook uses a mouse or trackpad. The browser edition also supports touch.
 
 ## Build and run
 
@@ -20,6 +20,10 @@ open "$PWD/Pencil Kart.app"
 
 After changing the game, quit the previous copy and open the rebuilt bundle to load the new resources. Closing the last game window quits the app. If someone says the game is missing, open the exact path above and check for a visible **Pencil Kart** window across the attached displays. On this Mac it has appeared on the external monitor.
 
+The Pages workflow uploads the static web files directly. It also runs on changes to the workflow itself or by manual dispatch. The public Pages URL and the original private Sites URL are separate origins, with independent browser saves. See the [player guide](README.md) for both links and the mobile Safari compatibility note.
+
+The web renderer caches cockpit layers, rival views and a tree sprite atlas, batches same-color drawing operations and displays the paper grain in CSS. It can lower the canvas scale to 0.75 pixels per CSS pixel during sustained slow frames. The web animation loop sleeps at the grid and during pause. Keep these web-specific paths when porting gameplay changes.
+
 ## Where to make changes
 
 | File | Responsibility |
@@ -33,7 +37,7 @@ After changing the game, quit the previous copy and open the rebuilt bundle to l
 | `Game/sketch.js`, `Game/editor.js` | Geometry validation, resampling and auto-correction live in `sketch.js`. Pointer input, drawing tools, draft state, preview and Undo live in `editor.js`. |
 | `Game/import.js` | Local image decoding, pencil-line extraction and ordering the trace through crossings. |
 | `Game/driver.js` | Driver roster, saved appearance validation, and the character portraits used in the Sketchbook and HUD. |
-| `Game/sound.js` | Web Audio synthesis for engine load, tire scrub, grass rumble, bumper impacts and lap bell. Losing focus pauses an active race and fades the audio. |
+| `Game/sound.js` | Web Audio synthesis for engine load, tire scrub, grass rumble, bumper impacts, the lap bell and pitched road notes. Losing focus pauses an active race and fades the audio. |
 
 ## Racing and controls
 
@@ -42,6 +46,8 @@ After changing the game, quit the previous copy and open the rebuilt bundle to l
 The player starts 19 m before the timing line, behind Bolt, Rivet and Cog. The race clock starts with driving input. The lap clock starts at the first forward line crossing. Three checkpoint gates and signed course progress distinguish a completed lap from reversing across the line. After three laps the result freezes and shows place, race time, best lap and on-road distance percentage. Stars are **1 for finishing + one per robot beaten + 1 for at least 90% of distance on the road**, up to five.
 
 Each circuit has an optional green pit bay marked **P** on the minimap. Stop in the bay for two seconds to fit fresh tires and gain four seconds of stronger acceleration. Elsewhere, stopping for three seconds during a race shows **Keep going!**
+
+Pip and the music pads are created in `RobotRace` on stock and custom circuits. Pip boards once per race and unlocks a passenger ticket at the finish. Each music pad sounds once per lap on a forward crossing. All three on one lap give at least 2.5 seconds of turbo while preserving the held item. Restart clears both discoveries.
 
 ## Sketchbook and saved data
 
