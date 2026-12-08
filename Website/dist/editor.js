@@ -3,6 +3,7 @@
 (()=>{
   const byId=id=>document.getElementById(id), book=byId('book'), paper=byId('sheet');
   const ctx=paper.getContext('2d'), paintCockpit=createCockpitRenderer(ctx);
+  const visitor=createSheetVisitor(byId('sheetVisitor'),metrics);
   const previewKart=new Kart(circuit);
   const stockRoute=circuit.nodes.map(n=>[255+n.x*2.12,240-n.z*2.12]);
   const factoryResult={track:circuit,route:stockRoute,message:'Pine Hollow · '+Math.round(circuit.length)+' m'};
@@ -58,7 +59,7 @@
     byId('validation').classList.toggle('problem',reviewing?!photo.check.track:!result.track||(drawingKart&&Boolean(artHint)));
     redraw();
   }
-  function chooseTab(next){correcting=null;abortStroke();tab=next;refresh();}
+  function chooseTab(next){visitor.clear();correcting=null;abortStroke();tab=next;refresh();}
   function startEditor(){
     suspend();editing=true;loop=setup.loop;design=setup.design;driver={...setup.driver};
     if(nativeBook)nativeBook.postMessage(true);
@@ -66,6 +67,7 @@
     document.body.classList.add('editing');book.hidden=false;refresh();byId('trackTab').focus();
   }
   function leave(){
+    visitor.clear();
     photoRequest++;photoLoading=false;photo=null;
     correcting=null;abortStroke();editing=false;book.hidden=true;document.body.classList.remove('editing');
     if(nativeBook)nativeBook.postMessage(false);
@@ -75,8 +77,13 @@
     photoRequest++;photoLoading=false;
     correcting=null;oldLoops.push(loop);if(oldLoops.length>24)oldLoops.shift();
     loop=next;result=checked||(loop?validateLoop(loop):factoryResult);correctionHint='';
+    visitor.clear();
+    if(loop&&result.track){
+      visitor.show(result.crossing?{kind:'moth',point:result.crossing}:{kind:'mouse',track:result.track});
+    }
   }
   function setBody(next){
+    visitor.clear();
     oldBodies.push(design);if(oldBodies.length>24)oldBodies.shift();
     design=next;artHint='';
   }
@@ -86,6 +93,7 @@
     photo.check=validateLoop(photo.points.concat([photo.points[0]]));
   }
   function beginImport(){
+    visitor.clear();
     photoLoading=true;correcting=null;correctionHint='';refresh();return ++photoRequest;
   }
   async function loadPhoto(source,request){
@@ -161,6 +169,7 @@
   };
   byId('useStock').onclick=()=>{if(isTrack())setLoop(null);else setBody(stockDesign());refresh();};
   byId('undoSketch').onclick=()=>{
+    visitor.clear();
     if(isTrack()&&oldLoops.length){correcting=null;correctionHint='';loop=oldLoops.pop();result=loop?validateLoop(loop):factoryResult;}
     if(!isTrack()&&oldBodies.length){design=oldBodies.pop();artHint='';}
     refresh();
@@ -257,7 +266,7 @@
   function begin(e){
     if(!editing||tab==='driver'||stroke||handle||photoLoading||e.button!==0)return;
     const p=position(e,false);if(!p)return;
-    e.preventDefault();correcting=null;pointer=e.pointerId;
+    visitor.clear();e.preventDefault();correcting=null;pointer=e.pointerId;
     if(isTrack()&&photo&&!photo.manual){
       const index=photo.points.reduce((best,q,i)=>distance2D(q,p)<distance2D(photo.points[best],p)?i:best,0);
       if(distance2D(photo.points[index],p)>12){pointer=null;return;}
@@ -304,7 +313,13 @@
         if(art.length<3||polygonArea(art)<180)artHint='Draw a larger body outline between the wheels.';
         else if(art.every(p=>p[1]>=-10))artHint='Draw the body higher so you can see it from the seat.';
         else setBody({outline:art,fill:color,marks:[]});
-      }else setBody({...design,marks:[...design.marks,{points:art,color}]});
+      }else{
+        const previousColors=new Set(design.marks.map(mark=>mark.color));
+        setBody({...design,marks:[...design.marks,{points:art,color}]});
+        if(previousColors.size===2&&!previousColors.has(color)){
+          visitor.show({kind:'chameleon',point:pts[pts.length-1],colors:[...previousColors,color]});
+        }
+      }
     }
     refresh();
   }

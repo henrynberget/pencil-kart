@@ -26,6 +26,15 @@ Hold **W** or **↑** for gas, steer with **A/D** or **←/→**, and hold **S**
 
 Draw a closed loop with a mouse, trackpad or touchscreen. Figure eights and other crossings are allowed. You can also import a JPEG or PNG of a paper track, or use the camera to photograph one. Adjust the trace and choose the start and direction. On the **Kart** and **Driver** sheets you can draw a kart body, choose a character and customize their name, suit and scarf.
 
+<details>
+<summary>Three visitors hiding in the drawing sheets</summary>
+
+- Finish a simple, raceable loop on the **Track** sheet and a wind-up mouse runs a lap.
+- Close a raceable figure eight and a folded paper moth flutters at its crossing.
+- On the **Kart** sheet, use the **Pencil** to draw marks in three different colors. A chameleon appears beside the third mark wearing your colors.
+
+</details>
+
 Choose **Race this setup** to save. Each browser and site address keeps its own Sketchbook. If you drew a track on the original private site, reopen it there to use that save. [Original Pencil Kart site](https://pencil-kart-sketchbook.basiccrane25.chatgpt.site).
 
 ## Platforms and recent updates

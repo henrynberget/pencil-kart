@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Race a pencil-drawn circuit, sketch your own kart, or turn a paper drawing into a track."><meta name="theme-color" content="#f4efdf"><link rel="icon" href="kart.svg">
-<title>Pencil Kart</title><link rel="stylesheet" href="style.css"></head><body>
+<title>Pencil Kart</title><link rel="stylesheet" href="style.css?v=visitors"></head><body>
 <header><div class="brand"><span class="flag" aria-hidden="true"></span>Pencil Kart</div>
 <div class="course"><span class="eyebrow">ROBOT RACE</span><b id="courseName">Pine Hollow</b></div>
 <div class="buttons"><button id="customize">Sketchbook</button><button id="sound" aria-label="Game sound" aria-pressed="true" title="Toggle sound (M)">Sound on</button><button id="restart" title="Restart from the grid (R)">↺ &nbsp;Restart</button><button id="pause" title="Pause or resume (Space)">Ⅱ &nbsp;Pause</button></div></header>
@@ -25,7 +25,7 @@
 <section id="book" hidden aria-label="Sketchbook">
 <div class="bookbar"><h1>Sketchbook</h1><nav aria-label="Drawing sheets"><button id="trackTab" aria-pressed="true">Track</button><button id="kartTab" aria-pressed="false">Kart</button><button id="driverTab" aria-pressed="false">Driver</button></nav><button id="leaveBook">Back to race</button></div>
 <div class="workbench">
-<div class="sheetwrap"><canvas id="sheet" aria-label="Drawing sheet"></canvas></div>
+<div class="sheetwrap"><canvas id="sheet" aria-label="Drawing sheet"></canvas><canvas id="sheetVisitor" width="128" height="128" role="img" hidden></canvas></div>
 <aside><h2 id="sheetTitle">Draw a circuit</h2><p id="directions"></p>
 <div id="artTools" hidden><div class="toolpair"><button id="outlineTool">Outline</button><button id="pencilTool">Pencil</button></div>
 <div id="palette" class="palette" aria-label="Pencil colors"></div></div>
@@ -41,4 +41,4 @@
 <div class="bookfoot"><div id="validation" role="status"></div><button id="raceSketch">Race this setup</button></div>
 </section>
 <dialog id="cameraDialog" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Photograph your track</h2><video id="cameraVideo" muted autoplay playsinline></video><p id="cameraHint" role="status"></p><div><button id="cameraCancel">Cancel</button><button id="cameraTake" disabled>Take photo</button></div></dialog>
-<script src="course.js"></script><script src="sketch.js"></script><script src="import.js"></script><script src="race.js?v=verge"></script><script src="verge.js"></script><script src="robots.js"></script><script src="draw.js?v=verge"></script><script src="driver.js"></script><script src="sound.js?v=encore"></script><script src="play.js?v=verge"></script><script src="browser.js"></script><script src="editor.js"></script></body></html>
+<script src="course.js"></script><script src="sketch.js?v=visitors"></script><script src="import.js"></script><script src="race.js?v=verge"></script><script src="verge.js"></script><script src="robots.js"></script><script src="draw.js?v=verge"></script><script src="driver.js"></script><script src="sound.js?v=encore"></script><script src="play.js?v=verge"></script><script src="browser.js"></script><script src="visitors.js"></script><script src="editor.js?v=visitors"></script></body></html>

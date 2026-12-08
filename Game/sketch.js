@@ -11,6 +11,7 @@ const distance2D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 // the two road ribbons meet. Only that patch is exempt from road clearance.
 function roadClearance(points,at,clearance,minAlong){
   const count=points.length,close=new Set(),junction=[];
+  let crossing=null;
   const key=(i,j)=>Math.min(i,j)*count+Math.max(i,j);
   for(let i=0;i<count;i++){
     const a=points[i],b=points[(i+1)%count];
@@ -25,10 +26,12 @@ function roadClearance(points,at,clearance,minAlong){
       const det=ux*vy-uy*vx;
       if(Math.abs(det)<1e-9)continue;
       const t=(dx*vy-dy*vx)/det,u=(dx*uy-dy*ux)/det;
-      if(t>=0&&t<=1&&u>=0&&u<=1)junction.push(id);
+      if(t>=0&&t<=1&&u>=0&&u<=1){
+        junction.push(id);
+        if(!crossing)crossing=[a[0]+t*ux,a[1]+t*uy];
+      }
     }
   }
-  const crosses=junction.length>0;
   for(const id of junction)close.delete(id);
   while(junction.length){
     const id=junction.pop(),i=Math.floor(id/count),j=id%count;
@@ -37,7 +40,7 @@ function roadClearance(points,at,clearance,minAlong){
       if(close.delete(neighbor))junction.push(neighbor);
     }
   }
-  return {crosses,crowded:close};
+  return {crossing,crowded:close};
 }
 function polygonArea(points){
   let area=0;
@@ -91,16 +94,16 @@ function validateLoop(raw){
       return issue('Round out this tight bend so the road can fit.',toSheet(b.x,b.z),'bend');
   }
   const at=nodes.map(n=>n.at).concat(track.length);
-  const {crosses,crowded}=roadClearance(nodes.map(n=>[n.x,n.z]),at,track.width+1.5,track.width*1.8);
+  const {crossing,crowded}=roadClearance(nodes.map(n=>[n.x,n.z]),at,track.width+1.5,track.width*1.8);
   // Oppositely wound lobes can cancel in a figure eight's signed area.
-  if(!crosses&&polygonArea(p)*sheet.metresPerUnit**2<220)
+  if(!crossing&&polygonArea(p)*sheet.metresPerUnit**2<220)
     return issue('Make the loop larger so the kart has room to turn.');
   for(const pair of crowded){
     const a=nodes[Math.floor(pair/nodes.length)],b=nodes[pair%nodes.length];
     return issue('These stretches are too close. Leave more space or cross them.',toSheet((a.x+b.x)/2,(a.z+b.z)/2),'clearance');
   }
-  track.hasCrossings=crosses;
-  return {track,route:nodes.map(n=>toSheet(n.x,n.z)),message:'Ready to race · '+Math.round(track.length)+' m'};
+  track.hasCrossings=Boolean(crossing);
+  return {track,crossing:crossing&&toSheet(...crossing),route:nodes.map(n=>toSheet(n.x,n.z)),message:'Ready to race · '+Math.round(track.length)+' m'};
 }
 function validDesign(d){
   const validArt=p=>validPoints(p,2000)&&p.every(([x,y])=>Math.abs(x)<=260&&y>=-225&&y<=75);

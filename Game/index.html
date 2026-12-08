@@ -23,7 +23,7 @@
 <section id="book" hidden aria-label="Sketchbook">
 <div class="bookbar"><h1>Sketchbook</h1><nav aria-label="Drawing sheets"><button id="trackTab" aria-pressed="true">Track</button><button id="kartTab" aria-pressed="false">Kart</button><button id="driverTab" aria-pressed="false">Driver</button></nav><button id="leaveBook">Back to race</button></div>
 <div class="workbench">
-<div class="sheetwrap"><canvas id="sheet" aria-label="Drawing sheet"></canvas></div>
+<div class="sheetwrap"><canvas id="sheet" aria-label="Drawing sheet"></canvas><canvas id="sheetVisitor" width="128" height="128" role="img" hidden></canvas></div>
 <aside><h2 id="sheetTitle">Draw a circuit</h2><p id="directions"></p>
 <div id="artTools" hidden><div class="toolpair"><button id="outlineTool">Outline</button><button id="pencilTool">Pencil</button></div>
 <div id="palette" class="palette" aria-label="Pencil colors"></div></div>
@@ -38,4 +38,4 @@
 <div id="drawingActions" class="editactions"><button id="importPaper">Import paper track…</button><button id="takePhoto">Use camera…</button><button id="correctSketch" hidden>Auto-correct</button><button id="undoSketch">Undo</button><button id="useStock">Use Pine Hollow</button></div></aside></div>
 <div class="bookfoot"><div id="validation" role="status"></div><button id="raceSketch">Race this setup →</button></div>
 </section>
-<script src="course.js"></script><script src="sketch.js"></script><script src="import.js"></script><script src="race.js"></script><script src="verge.js"></script><script src="robots.js"></script><script src="draw.js"></script><script src="driver.js"></script><script src="sound.js"></script><script src="play.js"></script><script src="editor.js"></script></body></html>
+<script src="course.js"></script><script src="sketch.js"></script><script src="import.js"></script><script src="race.js"></script><script src="verge.js"></script><script src="robots.js"></script><script src="draw.js"></script><script src="driver.js"></script><script src="sound.js"></script><script src="play.js"></script><script src="visitors.js"></script><script src="editor.js"></script></body></html>

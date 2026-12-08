@@ -30,6 +30,7 @@ body.editing>header,body.editing>main,body.editing>footer{display:none}
 .workbench{display:flex;flex:1;min-height:0;padding:clamp(12px,2.7vw,32px);background:#dfddc9}
 .sheetwrap{flex:1;min-width:0;position:relative;background:#f8f4e6;border:1px solid #a9a895;box-shadow:2px 3px 0 #c3c3ae}
 #sheet{position:absolute;inset:0;cursor:crosshair;touch-action:none}
+#sheetVisitor{position:absolute;pointer-events:none;transform:translate(-50%,-50%)}
 #book aside{width:202px;flex:none;padding:8px 0 8px 22px;overflow:auto}
 #book h2{font:italic 25px Georgia,serif;margin:0 0 9px}#directions{font:15px/1.48 Georgia,serif;margin:0 0 20px}
 .toolpair,.editactions{display:flex;flex-wrap:wrap}.editactions{margin-top:18px}#book .editactions button{margin:0 5px 5px 0}
